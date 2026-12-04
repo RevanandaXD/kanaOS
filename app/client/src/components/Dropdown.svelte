@@ -15,6 +15,7 @@
 	import MapPinIcon from 'phosphor-svelte/lib/MapPin';
 	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlass';
 	import Gauge from './Gauge.svelte';
+	import icon from '#lib/assets/favicon.ico'
 	import { wallpaperStore, wallpapers } from '#lib/wallpaper.svelte.ts';
 	import { themeStore } from '#lib/theme.svelte.ts';
 	import { privacyStore } from '#lib/hidePort.svelte.ts';
@@ -571,7 +572,7 @@
 				<div
 					class="flex flex-col items-center gap-5 rounded-lg border border-(--border-subtle) bg-(--surface-inset) p-4 sm:flex-row sm:gap-6"
 				>
-					<img src="./Logo.png" alt="Logo KanaOS" class="h-15 w-auto shrink-0 object-contain" />
+					<img src={icon} alt="Logo KanaOS" class="h-15 w-auto shrink-0 object-contain" />
 
 					<section class="min-w-0 text-center sm:text-left">
 						<h2 class="text-base font-semibold text-(--text-primary)">KanaOS</h2>
