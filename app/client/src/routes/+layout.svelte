@@ -3,7 +3,7 @@
 	import '@fontsource-variable/fira-code';
 
 	import './layout.css';
-	import favicon from '#lib/assets/favicon.svg';
+	import favicon from '#lib/assets/favicon.ico';
 	import Navbar from '../components/Navbar.svelte';
 	import { wallpaperStore } from '#lib/wallpaper.svelte.ts';
 	import type { LayoutProps } from './$types';

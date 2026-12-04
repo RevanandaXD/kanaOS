@@ -571,7 +571,7 @@
 				<div
 					class="flex flex-col items-center gap-5 rounded-lg border border-(--border-subtle) bg-(--surface-inset) p-4 sm:flex-row sm:gap-6"
 				>
-					<img src="./Logo.png" alt="Logo KanaOS" class="h-35 w-auto shrink-0 object-contain" />
+					<img src="./Logo.png" alt="Logo KanaOS" class="h-15 w-auto shrink-0 object-contain" />
 
 					<section class="min-w-0 text-center sm:text-left">
 						<h2 class="text-base font-semibold text-(--text-primary)">KanaOS</h2>
