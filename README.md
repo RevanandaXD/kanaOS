@@ -1,9 +1,7 @@
-# kanaOS
-
 <div align="center">
   <img src="./public/LogoExtended.png" alt="kanaOS_logo" width="300" />
 
-  <h1>kanaOS</h1>
+  
 
   <p><strong>A simple, minimalist dashboard for self-hosted environments.</strong></p>
 
