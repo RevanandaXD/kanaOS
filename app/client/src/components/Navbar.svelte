@@ -1,11 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { fly } from 'svelte/transition';
+	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlass';
 	import Dropdown from './Dropdown.svelte';
+	import CommandPalette from './CommandPalette.svelte';
 	import { getSystem } from '../api/system';
 	import { version } from '../../package.json' with { type: 'json' };
 
 	let isOpen = $state(false);
+	let paletteOpen = $state(false);
 	let headerRef = $state<HTMLElement | null>(null);
 	let dropdownRef = $state<HTMLElement | null>(null);
 	let osName = $state('');
@@ -69,10 +72,25 @@
 
 	</nav>
 
-	<div class="hidden max-w-[30%] min-w-0 items-center justify-end text-xs text-(--text-muted) tabular-nums sm:flex">
-		{version}
+	<div class="flex items-center justify-end gap-2 text-xs text-(--text-muted) tabular-nums">
+		<button
+			type="button"
+			onclick={() => {
+				isOpen = false;
+				paletteOpen = true;
+			}}
+			aria-label="Open command palette"
+			class="inline-flex h-7 items-center gap-1.5 rounded-full border border-(--border-subtle) bg-(--surface-inset) px-2.5 text-[11px] text-(--text-secondary) transition-colors hover:bg-(--surface-hover) hover:text-(--text-primary)"
+		>
+			<MagnifyingGlassIcon size={12} />
+			<span class="hidden sm:inline">Search</span>
+			<kbd class="hidden font-mono text-[10px] text-(--text-muted) md:inline">Ctrl+K</kbd>
+		</button>
+		<span class="hidden sm:inline">{version}</span>
 	</div>
 </header>
+
+<CommandPalette bind:open={paletteOpen} />
 
 {#if isOpen}
 	<div
