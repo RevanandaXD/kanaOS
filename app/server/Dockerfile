@@ -1,3 +1,4 @@
+# Build
 FROM golang:1.27-alpine AS build
 WORKDIR /src
 
@@ -7,11 +8,14 @@ RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/kanaos ./cmd/kanaos
 
+# Production
 FROM alpine:3.22
-RUN apk add --no-cache ca-certificates && addgroup -S kanaos && adduser -S -G kanaos kanaos
+RUN apk update && apk upgrade --no-cache \
+    && apk add --no-cache ca-certificates \
+    && addgroup -S kanaos && adduser -S -G kanaos kanaos
 
 WORKDIR /app
-COPY --from=build /out/kanaos /usr/local/bin/kanaos
+COPY --from=build --chown=kanaos:kanaos /out/kanaos /usr/local/bin/kanaos
 
 USER kanaos
 EXPOSE 8080
