@@ -40,7 +40,7 @@
 
 <header
 	bind:this={headerRef}
-	class="relative z-50 mx-auto flex max-w-7xl items-center justify-between rounded-full border border-(--border-subtle) bg-(--surface-nav) px-4 py-2 text-(--text-primary) shadow-sm backdrop-blur-xl transition-colors sm:px-6 sm:py-1.5"
+	class="relative z-50 mx-auto flex max-w-310 items-center justify-between rounded-full border border-(--border-subtle) bg-(--surface-nav) px-4 py-0.5 text-(--text-primary) shadow-sm backdrop-blur-xl transition-colors sm:px-6 sm:py-0.5"
 >
 	<a href="/" class="shrink-0 text-sm font-semibold tracking-tight text-(--text-primary)">
 		KanaOS
@@ -63,7 +63,7 @@
 				class="absolute top-full left-1/2 z-50 mt-3 hidden w-[min(92vw,45rem)] -translate-x-1/2 sm:block"
 				transition:fly={{ y: -12, duration: 180 }}
 			>
-				<Dropdown />
+				<Dropdown onclose={() => (isOpen = false)} />
 			</div>
 		{/if}
 

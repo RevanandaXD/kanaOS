@@ -40,7 +40,8 @@
 	href={link ?? undefined}
 	target={link ? '_blank' : undefined}
 	rel="noreferrer"
-	class="group flex flex-col gap-2 rounded-xl border border-(--border-subtle) bg-(--surface-card) p-2.5 shadow-sm backdrop-blur-xl transition sm:p-3 {link
+	draggable="false"
+	class="group flex h-full flex-col gap-2 rounded-xl border border-(--border-subtle) bg-(--surface-card) p-2.5 shadow-sm backdrop-blur-xl transition sm:p-3 {link
 		? 'hover:-translate-y-0.5 hover:border-(--border-subtle) hover:bg-(--surface-card-hover)'
 		: 'cursor-default'}"
 >
@@ -49,6 +50,7 @@
 			<img
 				src={icon}
 				alt=""
+				draggable="false"
 				class="h-8 w-8 rounded-md object-contain sm:h-9 sm:w-9"
 				loading="lazy"
 				onerror={() => (iconFailed = true)}

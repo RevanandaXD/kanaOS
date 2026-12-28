@@ -21,8 +21,8 @@
 <div class="app-root relative min-h-screen overflow-hidden text-(--text-primary) transition-colors">
 	<div class="pointer-events-none fixed inset-0 z-0">
 		<div
-			class="absolute inset-0 bg-cover bg-center bg-no-repeat"
-			style="background-image: var(--kanaos-wallpaper, url('/wallpaper-default1.jpg'))"
+			class="absolute inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-200"
+			style="background-image: var(--kanaos-wallpaper, url('/wallpaper-default1.jpg')); opacity: var(--wallpaper-opacity, 1)"
 		></div>
 
 		{#if wallpaperStore.previous}
