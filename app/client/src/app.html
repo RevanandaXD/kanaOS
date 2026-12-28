@@ -21,8 +21,21 @@
 						'/wallpaper-default4.jpg'
 					];
 					var wp = localStorage.getItem('kanaos-wallpaper');
-					if (allowed.indexOf(wp) === -1) wp = '/wallpaper-default1.jpg';
+					var isCustomWp = wp && wp.indexOf('data:image/') === 0;
+					if (!isCustomWp && allowed.indexOf(wp) === -1) wp = '/wallpaper-default1.jpg';
 					document.documentElement.style.setProperty('--kanaos-wallpaper', "url('" + wp + "')");
+
+					var wpOpacity = localStorage.getItem('kanaos-wallpaper-opacity');
+					if (wpOpacity !== null && !isNaN(Number(wpOpacity))) {
+						var clampedWp = Math.max(0, Math.min(100, Math.round(Number(wpOpacity))));
+						document.documentElement.style.setProperty('--wallpaper-opacity', String(clampedWp / 100));
+					}
+
+					var ddOpacity = localStorage.getItem('kanaos-dropdown-opacity');
+					if (ddOpacity !== null && !isNaN(Number(ddOpacity))) {
+						var clampedDd = Math.max(20, Math.min(100, Math.round(Number(ddOpacity))));
+						document.documentElement.style.setProperty('--dropdown-opacity', String(clampedDd / 100));
+					}
 				} catch (e) {}
 			})();
 		</script>

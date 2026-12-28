@@ -12,6 +12,83 @@
 	let loading = $state(true);
 	let error = $state('');
 
+	const ORDER_STORAGE_KEY = 'kanaos-container-order';
+	let containerOrder = $state<string[]>([]);
+	let draggedKey = $state<string | null>(null);
+	let dragOverKey = $state<string | null>(null);
+
+	function orderKey(c: Container): string {
+		return c.name || c.id;
+	}
+
+	function saveOrder(order: string[]) {
+		containerOrder = order;
+		try {
+			localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(order));
+		} catch {
+			// Ignore storage quota/access errors
+		}
+	}
+
+	const orderedContainers = $derived.by(() => {
+		if (containerOrder.length === 0) return containers;
+		const indexMap = new Map(containerOrder.map((key, idx) => [key, idx]));
+		return [...containers].sort((a, b) => {
+			const idxA = indexMap.get(orderKey(a));
+			const idxB = indexMap.get(orderKey(b));
+			if (idxA !== undefined && idxB !== undefined) return idxA - idxB;
+			if (idxA !== undefined) return -1;
+			if (idxB !== undefined) return 1;
+			return 0;
+		});
+	});
+
+	function handleDragStart(e: DragEvent, key: string) {
+		draggedKey = key;
+		if (e.dataTransfer) {
+			e.dataTransfer.effectAllowed = 'move';
+			e.dataTransfer.setData('text/plain', key);
+		}
+	}
+
+	function handleDragOver(e: DragEvent, key: string) {
+		e.preventDefault();
+		if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+		if (draggedKey && draggedKey !== key) {
+			dragOverKey = key;
+		}
+	}
+
+	function handleDragLeave(key: string) {
+		if (dragOverKey === key) {
+			dragOverKey = null;
+		}
+	}
+
+	function handleDrop(e: DragEvent, targetKey: string) {
+		e.preventDefault();
+		const sourceKey = draggedKey ?? e.dataTransfer?.getData('text/plain') ?? null;
+		draggedKey = null;
+		dragOverKey = null;
+
+		if (!sourceKey || sourceKey === targetKey) return;
+
+		const currentKeys = orderedContainers.map(orderKey);
+		const fromIndex = currentKeys.indexOf(sourceKey);
+		const toIndex = currentKeys.indexOf(targetKey);
+		if (fromIndex === -1 || toIndex === -1) return;
+
+		const nextKeys = [...currentKeys];
+		const [moved] = nextKeys.splice(fromIndex, 1);
+		nextKeys.splice(toIndex, 0, moved);
+		saveOrder(nextKeys);
+	}
+
+	function handleDragEnd() {
+		draggedKey = null;
+		dragOverKey = null;
+	}
+
 	const running = $derived(containers.filter((c) => c.state === 'running').length);
 	const stopped = $derived(
 		containers.filter((c) => c.state === 'exited' || c.state === 'dead').length
@@ -24,6 +101,18 @@
 	);
 
 	onMount(() => {
+		try {
+			const saved = localStorage.getItem(ORDER_STORAGE_KEY);
+			if (saved) {
+				const parsed = JSON.parse(saved);
+				if (Array.isArray(parsed)) {
+					containerOrder = parsed.filter((item): item is string => typeof item === 'string');
+				}
+			}
+		} catch {
+			// Ignore malformed storage data
+		}
+
 		let active = true;
 
 		const load = async () => {
@@ -69,7 +158,7 @@
 			<div
 				class="mb-3 flex items-center justify-between rounded-full border border-(--border-subtle) bg-(--surface-card) px-4 py-2 shadow-sm backdrop-blur-xl transition-colors sm:mb-4 sm:px-5"
 			>
-				<h2 class="text-lg font-semibold tracking-wide text-(--text-primary) sm:text-xl">
+				<h2 class="text-md font-semibold tracking-wide text-(--text-primary) sm:text-md">
 					Containers
 				</h2>
 				<span class="text-xs text-(--text-secondary) tabular-nums">
@@ -95,9 +184,26 @@
 					</p>
 				{/if}
 
-				<div class="grid grid-cols-2 gap-2 sm:grid-cols-2 sm:gap-2.5 xl:grid-cols-3">
-					{#each containers as container (container.id)}
-						<ContainerStatus {container} />
+				<div role="list" class="grid grid-cols-2 gap-2 sm:grid-cols-2 sm:gap-2.5 xl:grid-cols-3">
+					{#each orderedContainers as container (container.id)}
+						{@const key = orderKey(container)}
+						<div
+							role="listitem"
+							draggable="true"
+							ondragstart={(e) => handleDragStart(e, key)}
+							ondragover={(e) => handleDragOver(e, key)}
+							ondragleave={() => handleDragLeave(key)}
+							ondrop={(e) => handleDrop(e, key)}
+							ondragend={handleDragEnd}
+							class="cursor-grab rounded-xl transition duration-150 active:cursor-grabbing {draggedKey ===
+							key
+								? 'scale-95 opacity-40'
+								: dragOverKey === key
+									? 'scale-[1.02] ring-2 ring-(--accent)'
+									: ''}"
+						>
+							<ContainerStatus {container} />
+						</div>
 					{/each}
 				</div>
 			{/if}
