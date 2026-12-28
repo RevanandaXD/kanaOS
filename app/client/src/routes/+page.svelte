@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import CaretLeftIcon from 'phosphor-svelte/lib/CaretLeft';
+	import CaretRightIcon from 'phosphor-svelte/lib/CaretRight';
 	// theme handled via CSS variables
 	import { getContainers } from '../api/containers';
 	import type { Container } from '../api/containers';
@@ -16,6 +18,9 @@
 	let containerOrder = $state<string[]>([]);
 	let draggedKey = $state<string | null>(null);
 	let dragOverKey = $state<string | null>(null);
+
+	let pageSize = $state(9);
+	let currentPage = $state(1);
 
 	function orderKey(c: Container): string {
 		return c.name || c.id;
@@ -42,6 +47,24 @@
 			return 0;
 		});
 	});
+
+	const totalPages = $derived(Math.max(1, Math.ceil(orderedContainers.length / pageSize)));
+	const paginatedContainers = $derived(
+		orderedContainers.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+	);
+	const pageNumbers = $derived(Array.from({ length: totalPages }, (_, i) => i + 1));
+
+	$effect(() => {
+		if (currentPage > totalPages) {
+			currentPage = totalPages;
+		} else if (currentPage < 1) {
+			currentPage = 1;
+		}
+	});
+
+	function goToPage(page: number) {
+		currentPage = Math.max(1, Math.min(totalPages, page));
+	}
 
 	function handleDragStart(e: DragEvent, key: string) {
 		draggedKey = key;
@@ -113,6 +136,18 @@
 			// Ignore malformed storage data
 		}
 
+		const updatePageSize = () => {
+			if (window.innerWidth < 640) {
+				pageSize = 4;
+			} else if (window.innerWidth < 1280) {
+				pageSize = 6;
+			} else {
+				pageSize = 9;
+			}
+		};
+		updatePageSize();
+		window.addEventListener('resize', updatePageSize);
+
 		let active = true;
 
 		const load = async () => {
@@ -138,6 +173,7 @@
 		return () => {
 			active = false;
 			clearInterval(interval);
+			window.removeEventListener('resize', updatePageSize);
 		};
 	});
 </script>
@@ -185,7 +221,7 @@
 				{/if}
 
 				<div role="list" class="grid grid-cols-2 gap-2 sm:grid-cols-2 sm:gap-2.5 xl:grid-cols-3">
-					{#each orderedContainers as container (container.id)}
+					{#each paginatedContainers as container (container.id)}
 						{@const key = orderKey(container)}
 						<div
 							role="listitem"
@@ -206,6 +242,51 @@
 						</div>
 					{/each}
 				</div>
+
+				{#if totalPages > 1}
+					<nav
+						aria-label="Container pages"
+						class="mt-3 flex items-center justify-center gap-1.5 sm:mt-4"
+					>
+						<div
+							class="inline-flex items-center gap-1 rounded-full border border-(--border-subtle) bg-(--surface-card) p-1 shadow-sm backdrop-blur-xl"
+						>
+							<button
+								type="button"
+								disabled={currentPage === 1}
+								onclick={() => goToPage(currentPage - 1)}
+								aria-label="Previous page"
+								class="flex h-7 w-7 items-center justify-center rounded-full text-(--text-secondary) transition-colors hover:bg-(--surface-hover) hover:text-(--text-primary) disabled:opacity-35 disabled:hover:bg-transparent"
+							>
+								<CaretLeftIcon size={14} weight="bold" />
+							</button>
+
+							{#each pageNumbers as page (page)}
+								<button
+									type="button"
+									onclick={() => goToPage(page)}
+									aria-current={currentPage === page ? 'page' : undefined}
+									class="h-7 min-w-7 rounded-full px-2 text-xs font-medium tabular-nums transition-colors {currentPage ===
+									page
+										? 'bg-(--accent) text-slate-950'
+										: 'text-(--text-secondary) hover:bg-(--surface-hover) hover:text-(--text-primary)'}"
+								>
+									{page}
+								</button>
+							{/each}
+
+							<button
+								type="button"
+								disabled={currentPage === totalPages}
+								onclick={() => goToPage(currentPage + 1)}
+								aria-label="Next page"
+								class="flex h-7 w-7 items-center justify-center rounded-full text-(--text-secondary) transition-colors hover:bg-(--surface-hover) hover:text-(--text-primary) disabled:opacity-35 disabled:hover:bg-transparent"
+							>
+								<CaretRightIcon size={14} weight="bold" />
+							</button>
+						</div>
+					</nav>
+				{/if}
 			{/if}
 		</section>
 	</main>
