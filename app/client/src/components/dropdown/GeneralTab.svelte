@@ -3,10 +3,75 @@
 	import EyeSlashIcon from 'phosphor-svelte/lib/EyeSlash';
 	import MapPinIcon from 'phosphor-svelte/lib/MapPin';
 	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlass';
+	import DownloadSimpleIcon from 'phosphor-svelte/lib/DownloadSimple';
+	import UploadSimpleIcon from 'phosphor-svelte/lib/UploadSimple';
 	import { privacyStore } from '#lib/hidePort.svelte.ts';
 	import { wallpaperStore } from '#lib/wallpaper.svelte.ts';
 	import { uiOpacityStore } from '#lib/uiOpacity.svelte.ts';
 	import { weatherLocationStore, type WeatherLocation } from '#lib/weatherLocation.svelte.ts';
+
+	let backupStatus = $state('');
+	let backupIsError = $state(false);
+	let importInput = $state<HTMLInputElement | null>(null);
+
+	function exportSettings() {
+		const data: Record<string, string> = {};
+		for (let i = 0; i < localStorage.length; i++) {
+			const key = localStorage.key(i);
+			if (key && key.startsWith('kanaos-')) {
+				const value = localStorage.getItem(key);
+				if (value !== null) data[key] = value;
+			}
+		}
+
+		const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+		const url = URL.createObjectURL(blob);
+		const a = document.createElement('a');
+		a.href = url;
+		a.download = `kanaos-settings-${new Date().toISOString().slice(0, 10)}.json`;
+		a.click();
+		URL.revokeObjectURL(url);
+
+		backupIsError = false;
+		backupStatus = 'Settings exported.';
+	}
+
+	async function importSettings(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		if (!file) return;
+
+		try {
+			const text = await file.text();
+			const parsed = JSON.parse(text) as unknown;
+			if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+				throw new Error('Invalid JSON format');
+			}
+
+			let count = 0;
+			for (const [key, value] of Object.entries(parsed)) {
+				if (key.startsWith('kanaos-') && typeof value === 'string') {
+					localStorage.setItem(key, value);
+					count++;
+				}
+			}
+
+			if (count === 0) {
+				backupIsError = true;
+				backupStatus = 'No valid KanaOS settings found in file.';
+				return;
+			}
+
+			backupIsError = false;
+			backupStatus = `Imported ${count} settings. Reloading…`;
+			setTimeout(() => window.location.reload(), 600);
+		} catch {
+			backupIsError = true;
+			backupStatus = 'Failed to import settings JSON.';
+		} finally {
+			input.value = '';
+		}
+	}
 
 	type GeocodingResult = WeatherLocation & {
 		id: number;
@@ -135,6 +200,27 @@
 			/>
 		</div>
 
+		<div class="py-3">
+			<div class="flex items-center justify-between gap-4">
+				<label for="card-opacity" class="font-medium text-(--text-primary)">
+					Card / Widget Opacity
+				</label>
+				<span class="font-mono text-[11px] text-(--text-secondary) tabular-nums">
+					{uiOpacityStore.card}%
+				</span>
+			</div>
+			<input
+				id="card-opacity"
+				type="range"
+				min="20"
+				max="100"
+				step="1"
+				value={uiOpacityStore.card}
+				oninput={(e) => uiOpacityStore.setCardOpacity(Number(e.currentTarget.value))}
+				class="mt-2 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-(--surface-hover) accent-(--accent)"
+			/>
+		</div>
+
 		<div class="flex items-center justify-between gap-4 py-3">
 			<span class="text-(--text-primary)">Language</span>
 			<span class="text-(--text-muted)">English</span>
@@ -144,6 +230,45 @@
 			<span class="text-(--text-primary)">Time zone</span>
 			<span class="text-(--text-muted)">Automatic</span>
 		</div>
+	</div>
+
+	<div class="rounded-xl bg-(--surface-inset) p-4">
+		<div class="flex items-center justify-between gap-3">
+			<div>
+				<p class="font-medium text-(--text-primary)">Backup Settings</p>
+				<p class="mt-0.5 text-(--text-muted)">Export or import preferences as JSON</p>
+			</div>
+			<div class="flex shrink-0 items-center gap-1.5">
+				<input
+					bind:this={importInput}
+					type="file"
+					accept="application/json,.json"
+					class="hidden"
+					onchange={importSettings}
+				/>
+				<button
+					type="button"
+					onclick={exportSettings}
+					class="inline-flex items-center gap-1 rounded-full bg-(--surface-card) px-2.5 py-1.5 text-[11px] font-medium text-(--text-primary) transition hover:bg-(--surface-hover)"
+				>
+					<DownloadSimpleIcon size={12} />
+					Export
+				</button>
+				<button
+					type="button"
+					onclick={() => importInput?.click()}
+					class="inline-flex items-center gap-1 rounded-full bg-(--accent) px-2.5 py-1.5 text-[11px] font-medium text-slate-950 transition hover:opacity-90"
+				>
+					<UploadSimpleIcon size={12} weight="bold" />
+					Import
+				</button>
+			</div>
+		</div>
+		{#if backupStatus}
+			<p class="mt-2 text-[11px] {backupIsError ? 'text-rose-400' : 'text-emerald-400'}">
+				{backupStatus}
+			</p>
+		{/if}
 	</div>
 
 	<div class="rounded-xl bg-(--surface-inset) p-4">

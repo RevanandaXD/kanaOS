@@ -1,39 +1,56 @@
 import { browser } from '$app/env';
 
 const DROPDOWN_OPACITY_KEY = 'kanaos-dropdown-opacity';
+const CARD_OPACITY_KEY = 'kanaos-card-opacity';
 const DEFAULT_DROPDOWN_OPACITY = 90;
+const DEFAULT_CARD_OPACITY = 88;
 
-function applyDropdownOpacity(value: number) {
-	if (!browser) return;
-	const clamped = Math.max(20, Math.min(100, Math.round(value)));
-	document.documentElement.style.setProperty('--dropdown-opacity', String(clamped / 100));
+function clampOpacity(value: number, min = 20, max = 100): number {
+	return Math.max(min, Math.min(max, Math.round(value)));
 }
 
-function loadDropdownOpacity(): number {
-	if (!browser) return DEFAULT_DROPDOWN_OPACITY;
-	const raw = localStorage.getItem(DROPDOWN_OPACITY_KEY);
-	if (raw === null) return DEFAULT_DROPDOWN_OPACITY;
+function applyVar(name: string, value: number) {
+	if (!browser) return;
+	document.documentElement.style.setProperty(name, String(clampOpacity(value) / 100));
+}
+
+function loadOpacity(key: string, fallback: number): number {
+	if (!browser) return fallback;
+	const raw = localStorage.getItem(key);
+	if (raw === null) return fallback;
 	const parsed = Number(raw);
-	if (Number.isNaN(parsed)) return DEFAULT_DROPDOWN_OPACITY;
-	return Math.max(20, Math.min(100, Math.round(parsed)));
+	if (Number.isNaN(parsed)) return fallback;
+	return clampOpacity(parsed);
 }
 
 class UiOpacityStore {
 	dropdown = $state(DEFAULT_DROPDOWN_OPACITY);
+	card = $state(DEFAULT_CARD_OPACITY);
 
 	constructor() {
 		if (browser) {
-			this.dropdown = loadDropdownOpacity();
-			applyDropdownOpacity(this.dropdown);
+			this.dropdown = loadOpacity(DROPDOWN_OPACITY_KEY, DEFAULT_DROPDOWN_OPACITY);
+			this.card = loadOpacity(CARD_OPACITY_KEY, DEFAULT_CARD_OPACITY);
+			applyVar('--dropdown-opacity', this.dropdown);
+			applyVar('--card-opacity', this.card);
 		}
 	}
 
 	setDropdownOpacity(value: number) {
-		const clamped = Math.max(20, Math.min(100, Math.round(value)));
+		const clamped = clampOpacity(value);
 		this.dropdown = clamped;
 		if (browser) {
 			localStorage.setItem(DROPDOWN_OPACITY_KEY, String(clamped));
-			applyDropdownOpacity(clamped);
+			applyVar('--dropdown-opacity', clamped);
+		}
+	}
+
+	setCardOpacity(value: number) {
+		const clamped = clampOpacity(value);
+		this.card = clamped;
+		if (browser) {
+			localStorage.setItem(CARD_OPACITY_KEY, String(clamped));
+			applyVar('--card-opacity', clamped);
 		}
 	}
 }
