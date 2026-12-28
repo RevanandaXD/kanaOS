@@ -14,6 +14,11 @@
 					document.documentElement.classList.toggle('light', theme === 'light');
 					document.documentElement.style.colorScheme = theme;
 
+					var allowedAccents = ['cyan', 'lavender', 'emerald', 'amber', 'rose', 'blue'];
+					var accent = localStorage.getItem('kanaos-accent');
+					document.documentElement.dataset.accent =
+						allowedAccents.indexOf(accent) !== -1 ? accent : 'cyan';
+
 					var allowed = [
 						'/wallpaper-default1.jpg',
 						'/wallpaper-default2.jpg',
@@ -35,6 +40,12 @@
 					if (ddOpacity !== null && !isNaN(Number(ddOpacity))) {
 						var clampedDd = Math.max(20, Math.min(100, Math.round(Number(ddOpacity))));
 						document.documentElement.style.setProperty('--dropdown-opacity', String(clampedDd / 100));
+					}
+
+					var cardOpacity = localStorage.getItem('kanaos-card-opacity');
+					if (cardOpacity !== null && !isNaN(Number(cardOpacity))) {
+						var clampedCard = Math.max(20, Math.min(100, Math.round(Number(cardOpacity))));
+						document.documentElement.style.setProperty('--card-opacity', String(clampedCard / 100));
 					}
 				} catch (e) {}
 			})();
